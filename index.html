@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Customer forecast | 待開發客戶 | 企業級決策系統</title>
+    
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* [Design Intent] 隱形斗篷：在 Vue 準備好之前，隱藏所有未編譯的標籤，解決畫面裸奔 */
+        [v-cloak] { display: none !important; }
+        
+        :root { --moan-dark: #020617; --moan-card: #0f172a; --moan-accent: #38bdf8; }
+        body { background-color: var(--moan-dark); color: #f1f5f9; font-family: -apple-system, system-ui, sans-serif; }
+        .glass-card { background: var(--moan-card); border: 1px solid #1e293b; border-radius: 16px; transition: all 0.3s ease; }
+        .editable-content { 
+            background: rgba(15, 23, 42, 0.6); 
+            border: 1px dashed rgba(56, 189, 248, 0.2); 
+            border-radius: 8px; 
+            padding: 12px; 
+            min-height: 40px; 
+            width: 100%; 
+            outline: none; 
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .editable-content:focus { border-color: #38bdf8; background: rgba(56, 189, 248, 0.05); }
+        .btn-active:active { transform: scale(0.98); }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); border-radius: 8px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 8px; }
+        input, button { min-height: 44px; font-size: 16px !important; }
+    </style>
+</head>
+<body class="antialiased">
+    <div id="app" class="max-w-6xl mx-auto p-4 md:p-8 pb-32" v-cloak>
+        <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 border-b border-slate-800 pb-6">
+            <div>
+                <h1 class="text-3xl font-black tracking-tighter text-sky-500 uppercase">Customer forecast</h1>
+                <p class="text-slate-400 text-sm">待開發客戶 | V7.9.2 穩定啟動版 (聯網修復 + 免 PDF 運行)</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="relative flex items-center bg-slate-900 border border-slate-800 rounded-lg px-3">
+                    <i class="fas fa-key text-slate-500 mr-2 text-xs"></i>
+                    <input type="password" v-model="apiKey" @change="saveKey" placeholder="Gemini API Key" class="bg-transparent border-none focus:ring-0 text-sm w-48 py-2 outline-none">
+                </div>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <div class="glass-card p-6 lg:col-span-1">
+                <h3 class="text-xs font-bold text-slate-500 uppercase mb-4 tracking-widest flex items-center justify-between">
+                    <span><i class="fas fa-file-pdf mr-2"></i> 我司產品 Sales Kit</span>
+                    <span class="text-[10px] bg-slate-800 px-2 py-1 rounded text-slate-400">選填</span>
+                </h3>
+                <div class="upload-area rounded-xl p-8 text-center cursor-pointer flex flex-col items-center justify-center border-2 border-dashed border-slate-700 h-40 transition-all" 
+                     :class="pdfExtracted ? 'border-emerald-500/50 bg-emerald-500/5' : ''"
+                     @click="$refs.fileInput.click()">
+                    <input type="file" ref="fileInput" class="hidden" accept=".pdf" @change="handleFileUpload">
+                    <i class="fas fa-file-invoice text-3xl mb-3" :class="pdfExtracted ? 'text-emerald-500' : 'text-sky-500/50'"></i>
+                    <p class="text-sm text-slate-300 line-clamp-1 px-2">{{ fileName || '點擊上傳簡報 PDF (選填)' }}</p>
+                </div>
+            </div>
+
+            <div class="glass-card p-6 flex flex-col justify-between lg:col-span-2">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <h3 class="text-xs font-bold text-slate-500 uppercase mb-2 tracking-widest"><span class="text-red-400 mr-1">*</span>目標客戶/產品</h3>
+                        <input type="text" v-model="targetName" placeholder="例如：鐳明閃擊、島瓜滷味" 
+                               class="w-full bg-slate-950 border border-slate-800 rounded-xl p-4 outline-none focus:border-sky-500">
+                    </div>
+                    <div>
+                        <h3 class="text-xs font-bold text-slate-500 uppercase mb-2 tracking-widest">對標競品</h3>
+                        <input type="text" v-model="competitorName" placeholder="例如：老天祿 (選填)" 
+                               class="w-full bg-slate-950 border border-slate-800 rounded-xl p-4 outline-none focus:border-purple-500">
+                    </div>
+                </div>
+                <button @click="startAnalysis" :disabled="loading || !targetName" 
+                        class="w-full bg-sky-600 hover:bg-sky-500 disabled:opacity-50 h-14 rounded-xl font-bold btn-active transition-all flex items-center justify-center shadow-lg shadow-sky-900/20">
+                    <span v-if="!loading"><i class="fas fa-globe mr-2"></i> 啟動 Google 聯網深度調研 (V7.9.2)</span>
+                    <span v-else><i class="fas fa-spinner fa-spin mr-2"></i> 正在即時抓取全網真實情報...</span>
+                </button>
+            </div>
+        </div>
+
+        <div v-if="loading" class="space-y-6 animate-pulse">
+            <div class="h-32 bg-slate-800 rounded-2xl"></div>
+            <div class="h-64 bg-slate-800 rounded-2xl"></div>
+        </div>
+
+        <div v-if="result && !loading" id="report-content" class="space-y-6">
+            <div class="hidden print-header mb-6 pb-4 border-b border-slate-700">
+                <h2 class="text-2xl font-black text-white">Prospect Report: {{ targetName }}</h2>
+                <p class="text-slate-400 text-sm">Generated by Mò Àn AI System | Date: {{ new Date().toLocaleDateString() }}</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="glass-card p-5 border-l-4" :class="result.prStatus.isSafe ? 'border-emerald-500' : 'border-red-500'">
+                    <h4 class="text-xs font-bold mb-2 uppercase text-slate-500">公關動態偵測</h4>
+                    <div contenteditable="true" @blur="updateField('prStatus.description', $event)" class="text-sm text-slate-200 outline-none">{{ result.prStatus.description }}</div>
+                </div>
+                <div class="glass-card p-5 border-l-4 border-purple-500">
+                    <h4 class="text-xs font-bold mb-2 uppercase text-slate-500">競品比對分析 (vs {{ competitorName || '無' }})</h4>
+                    <div contenteditable="true" @blur="updateField('competitorAnalysis', $event)" class="text-sm text-slate-200 outline-none">{{ result.competitorAnalysis }}</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="glass-card p-5 bg-slate-900/50">
+                    <p class="text-xs text-slate-500 font-bold mb-2 uppercase">開發優先評分</p>
+                    <div class="text-4xl font-black text-sky-400">{{ result.score }}<span class="text-sm text-slate-600 ml-1">/ 100</span></div>
+                </div>
+                <div class="glass-card p-5 md:col-span-2 bg-slate-900/50">
+                    <p class="text-xs text-slate-500 font-bold mb-2 uppercase">全網聲量總結</p>
+                    <div contenteditable="true" @blur="updateField('socialVolumeSummary', $event)" class="text-sm text-slate-300 leading-relaxed outline-none">{{ result.socialVolumeSummary }}</div>
+                </div>
+            </div>
+
+            <div class="glass-card p-6">
+                <h3 class="text-sm font-bold text-slate-400 mb-6 uppercase flex items-center">
+                    <i class="fas fa-search-nodes mr-2"></i> 跨平台真實動態 (聯網偵測)
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div v-for="(status, platform) in result.platformDetails" :key="platform" class="bg-slate-950 p-4 rounded-xl border border-slate-800 h-full">
+                        <div class="flex justify-between items-center mb-3">
+                            <span class="text-xs font-bold" :class="getPlatformColor(platform)">{{ platform }}</span>
+                            <i :class="getPlatformIcon(platform)" class="text-slate-600"></i>
+                        </div>
+                        <div contenteditable="true" @blur="updatePlatform(platform, $event)" class="text-xs text-slate-300 leading-relaxed outline-none">{{ status }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <section class="glass-card p-8 border-l-4 border-sky-500">
+                <h3 class="text-xl font-bold mb-6 text-white flex items-center">
+                    <i class="fas fa-bullseye text-sky-400 mr-3"></i> 行銷模式與痛點深度分析
+                </h3>
+                <div contenteditable="true" @blur="updateField('marketingModelForecast.analysis', $event)" 
+                     class="text-sm text-slate-300 mb-8 bg-slate-950 p-6 rounded-xl border border-slate-800 leading-relaxed outline-none whitespace-pre-wrap h-auto">
+                    {{ result.marketingModelForecast.analysis }}
+                </div>
+                
+                <h4 class="text-xs font-bold text-sky-500 mb-4 uppercase tracking-widest">模式歸納小結</h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div v-for="(point, idx) in result.marketingModelForecast.summary" :key="idx" class="flex items-start gap-3 bg-sky-500/5 p-4 rounded-lg border border-sky-500/20">
+                        <i class="fas fa-check-circle text-sky-500 mt-1"></i>
+                        <div contenteditable="true" @blur="updateSummary(idx, $event)" class="text-sm text-slate-200 outline-none w-full">{{ point }}</div>
+                    </div>
+                </div>
+            </section>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <section class="glass-card p-6 bg-slate-900/50">
+                    <h3 class="font-bold mb-6 flex items-center text-white"><i class="fas fa-phone-volume text-red-400 mr-2"></i> 官方聯繫線索 (官網/FB/104)</h3>
+                    <div class="space-y-4">
+                        <div v-for="(val, key) in result.contacts" :key="key" class="bg-slate-950 p-4 rounded-lg border border-slate-800">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-[10px] text-slate-500 uppercase">{{ key === 'phone' ? '電話' : key === 'email' ? '信箱' : '建議窗口' }}</span>
+                            </div>
+                            <div contenteditable="true" @blur="updateContact(key, $event)" class="text-white font-bold outline-none">{{ val }}</div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="glass-card p-6 bg-slate-900/50">
+                    <h3 class="font-bold mb-4 flex items-center text-purple-400"><i class="fas fa-users mr-2"></i> 市場受眾 (TA) 畫像</h3>
+                    <div class="space-y-3">
+                        <div v-for="(ta, idx) in result.audiences" :key="idx" class="bg-purple-900/10 border border-purple-500/20 p-3 rounded-lg flex items-center gap-3">
+                            <i class="fas fa-user-tag text-purple-400"></i>
+                            <div contenteditable="true" @blur="updateAudience(idx, $event)" class="text-sm text-slate-200 outline-none w-full">{{ ta }}</div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <section class="glass-card p-8 bg-gradient-to-br from-slate-900 to-sky-950/30 border-b-4 border-sky-500">
+                <h3 class="text-xl font-bold mb-8 text-sky-300 flex items-center">
+                    <i class="fas fa-handshake mr-2"></i> 
+                    {{ pdfExtracted ? '產品媒合切入策略 (基於上傳 PDF)' : '數位廣告開發建議 (AI 顧問模式)' }}
+                </h3>
+                <div class="grid grid-cols-1 gap-6">
+                    <div v-for="(strat, idx) in result.entryStrategy" :key="idx" class="bg-slate-950/80 p-6 rounded-2xl border border-slate-800">
+                        <div class="flex items-center gap-3 mb-4">
+                            <span class="bg-sky-600 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs">0{{ idx+1 }}</span>
+                            <h4 class="font-bold text-sky-400">策略方向</h4>
+                        </div>
+                        <div contenteditable="true" @blur="updateStrategy(idx, 'strategy', $event)" class="text-sm text-slate-200 leading-relaxed mb-6 outline-none whitespace-pre-wrap">{{ strat.strategy }}</div>
+                        <div class="bg-sky-500/10 p-4 rounded-xl border-l-4 border-sky-500">
+                            <p class="text-[10px] text-sky-500 font-bold mb-1 uppercase tracking-tighter">小結歸納</p>
+                            <div contenteditable="true" @blur="updateStrategy(idx, 'conclusion', $event)" class="text-sm text-slate-100 font-medium italic outline-none">"{{ strat.conclusion }}"</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div v-if="result && !loading" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-8">
+            <button @click="saveToHistory" class="bg-slate-800 hover:bg-slate-700 h-16 rounded-2xl font-bold flex items-center justify-center transition-all border border-slate-700 btn-active">
+                <i class="fas fa-save text-sky-400 mr-3"></i> 儲存至開發名單
+            </button>
+            <button @click="exportToPDF" class="bg-emerald-700 hover:bg-emerald-600 h-16 rounded-2xl font-bold flex items-center justify-center transition-all shadow-xl shadow-emerald-900/40 btn-active">
+                <i class="fas fa-file-export mr-3"></i> 匯出完整開發簡報 (PDF)
+            </button>
+        </div>
+
+        <div v-if="history.length > 0" class="mt-16 glass-card p-6 border-t-4 border-slate-700">
+            <h3 class="text-sm font-bold text-slate-500 uppercase tracking-widest mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-800 pb-4 gap-4">
+                <span><i class="fas fa-history mr-2"></i> 開發名單庫 ({{ history.length }})</span>
+                
+                <div class="flex gap-2">
+                    <button @click="$refs.jsonInput.click()" class="text-[11px] bg-slate-800 text-slate-300 border border-slate-700 px-3 py-1.5 rounded hover:bg-slate-700 transition-colors flex items-center">
+                        <i class="fas fa-file-import mr-1"></i> 匯入 JSON
+                    </button>
+                    <input type="file" ref="jsonInput" accept=".json" class="hidden" @change="importJSON">
+                    
+                    <button @click="exportJSON" class="text-[11px] bg-slate-800 text-slate-300 border border-slate-700 px-3 py-1.5 rounded hover:bg-slate-700 transition-colors flex items-center">
+                        <i class="fas fa-file-export mr-1"></i> 匯出 JSON
+                    </button>
+                    
+                    <button @click="clearHistory" class="text-[11px] bg-red-500/10 text-red-400 border border-red-500/20 px-3 py-1.5 rounded hover:bg-red-500/20 transition-colors flex items-center">
+                        清空全部
+                    </button>
+                </div>
+            </h3>
+            <div class="max-h-[400px] overflow-y-auto custom-scrollbar space-y-3 pr-2">
+                <div v-for="(item, idx) in history" :key="idx" 
+                     class="bg-slate-900 p-4 rounded-xl border border-slate-800 hover:border-sky-500/50 cursor-pointer transition-all flex justify-between items-center group">
+                    <div @click="restoreHistory(item)" class="flex-1">
+                        <div class="flex items-center gap-3">
+                            <span class="font-bold text-slate-200">{{ item.name }}</span>
+                            <span class="text-[10px] bg-sky-500/20 text-sky-400 px-2 rounded">{{ item.score }} 分</span>
+                        </div>
+                        <p class="text-[10px] text-slate-500 mt-1">{{ item.timestamp }}</p>
+                    </div>
+                    <button @click.stop="deleteHistoryItem(idx)" class="w-8 h-8 rounded-full bg-slate-800 text-slate-500 hover:text-red-400 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">
+                        <i class="fas fa-trash-alt text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div v-if="toast.show" class="fixed bottom-10 left-1/2 -translate-x-1/2 bg-sky-600 text-white px-8 py-3 rounded-full shadow-2xl z-50 flex items-center">
+            <i class="fas fa-check-circle mr-2"></i> {{ toast.msg }}
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, onMounted } = Vue;
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        createApp({
+            setup() {
+                const apiKey = ref('');
+                const targetName = ref('');
+                const competitorName = ref('');
+                const pdfText = ref('');
+                const fileName = ref('');
+                const pdfExtracted = ref(false);
+                const loading = ref(false);
+                const result = ref(null);
+                const history = ref([]);
+                const toast = ref({ show: false, msg: '' });
+
+                onMounted(() => {
+                    // [Design Intent] 防呆設計：加入 try-catch 防止載入舊的錯誤資料導致白畫面
+                    try {
+                        const savedKey = localStorage.getItem('moan_v792_key');
+                        if (savedKey) apiKey.value = savedKey;
+                        
+                        const savedHist = localStorage.getItem('moan_v792_hist');
+                        if (savedHist) history.value = JSON.parse(savedHist);
+                    } catch (e) {
+                        console.error("本地資料格式不符，已重置");
+                        localStorage.removeItem('moan_v792_hist');
+                    }
+                });
+
+                const saveKey = () => {
+                    localStorage.setItem('moan_v792_key', apiKey.value);
+                };
+
+                const showToast = (msg) => {
+                    toast.value = { show: true, msg };
+                    setTimeout(() => { toast.value.show = false }, 3000);
+                };
+
+                const handleFileUpload = async (event) => {
+                    const file = event.target.files[0];
+                    if (!file) return;
+                    fileName.value = file.name;
+                    loading.value = true;
+                    try {
+                        const arrayBuffer = await file.arrayBuffer();
+                        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                        let fullText = "";
+                        for (let i = 1; i <= pdf.numPages; i++) {
+                            const page = await pdf.getPage(i);
+                            const textContent = await page.getTextContent();
+                            fullText += textContent.items.map(item => item.str).join(' ');
+                        }
+                        pdfText.value = fullText;
+                        pdfExtracted.value = true;
+                        showToast('產品 Sales Kit 讀取成功');
+                    } catch (err) { alert('PDF 讀取失敗'); } finally { loading.value = false; }
+                };
+
+                // [Design Intent] 安全的字串淨化器，保護網址不被破壞
+                const cleanJsonStrings = (obj) => {
+                    if (typeof obj === 'string') {
+                        // 只移除單純的 markdown * 號和多餘的 #，保留原本 URL 中的內容
+                        return obj.replace(/\*\*/g, '').replace(/#/g, '').trim();
+                    }
+                    if (Array.isArray(obj)) return obj.map(cleanJsonStrings);
+                    if (obj !== null && typeof obj === 'object') {
+                        const newObj = {};
+                        for (let key in obj) newObj[key] = cleanJsonStrings(obj[key]);
+                        return newObj;
+                    }
+                    return obj;
+                };
+
+                const startAnalysis = async () => {
+                    if (!apiKey.value || !targetName.value) {
+                        alert("請確認已輸入 API Key 與目標客戶名稱！");
+                        return;
+                    }
+                    saveKey(); 
+                    loading.value = true;
+
+                    const strategyPrompt = pdfExtracted.value 
+                        ? `必須輸出「策略 01、策略 02、策略 03」三個區塊。請參考以下我司產品背景，並排除 CDP 等大型系統：\n"${pdfText.value.substring(0, 3000)}"` 
+                        : `未提供我司產品簡報。請發揮您作為資深數位廣告專家的經驗，針對該客戶痛點，主動規劃 3 個最適合的「數位廣告行銷方案/開發切入點」。`;
+
+                    const prompt = `你是 CIO 墨案。對「${targetName.value}」執行深度調研。
+                    
+                    【數據檢索鐵律】：
+                    1. 官方聯繫線索：請使用 Google 聯網搜尋 官網(site:${targetName.value}官網網域)、FB官方粉專、104人力銀行。嚴禁推測，若找到請註明來源。
+                    2. 跨平台動態：請針對 FB, IG, Dcard, PTT 各自寫一段 50 字以上的真實觀察。嚴禁發明帳號。
+                    3. 行銷模式與痛點：分析該品牌在市場中的定位與目前遇到的成長瓶頸，篇幅約 300 字。
+                    4. 產品媒合策略：${strategyPrompt}
+                    5. 競品對標：若對標競品為「${competitorName.value || '無'}」，請分析其在市場聲量上的具體差異。
+
+                    【輸出鐵律】：請直接輸出純 JSON 格式，不要有任何 Markdown (如 \`\`\`json) 也不要有開頭結尾的廢話。
+                    {
+                        "score": 數字(0-100),
+                        "prStatus": { "isSafe": boolean, "description": "近期動態描述" },
+                        "competitorAnalysis": "競品比對分析內容",
+                        "socialVolumeSummary": "聲量總結",
+                        "platformDetails": { "FB": "描述", "IG": "描述", "Dcard": "描述", "PTT": "描述" },
+                        "marketingModelForecast": { "analysis": "長篇分析內容", "summary": ["總結1", "總結2", "總結3", "總結4"] },
+                        "contacts": { "phone": "電話(來源)", "email": "信箱(來源)", "role": "窗口職稱" },
+                        "audiences": ["受眾A", "受眾B", "受眾C"],
+                        "entryStrategy": [
+                            { "strategy": "策略1長描述", "conclusion": "小結1" },
+                            { "strategy": "策略2長描述", "conclusion": "小結2" },
+                            { "strategy": "策略3長描述", "conclusion": "小結3" }
+                        ]
+                    }`;
+
+                    try {
+                        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey.value}`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                contents: [{ parts: [{ text: prompt }] }],
+                                // [Design Intent] 強制啟動 Google Search 聯網工具
+                                tools: [{ googleSearch: {} }]
+                            })
+                        });
+                        const data = await response.json();
+                        
+                        if (data.error) throw new Error(data.error.message);
+                        
+                        let rawText = data.candidates[0].content.parts[0].text;
+                        
+                        // [Design Intent] 手工攔截器：挖出 JSON，過濾雜訊
+                        const firstBrace = rawText.indexOf('{');
+                        const lastBrace = rawText.lastIndexOf('}');
+                        if (firstBrace !== -1 && lastBrace !== -1) {
+                            rawText = rawText.substring(firstBrace, lastBrace + 1);
+                        }
+                        
+                        const parsedData = JSON.parse(rawText);
+                        result.value = cleanJsonStrings(parsedData);
+                        
+                        showToast('聯網深度調研完成');
+                    } catch (err) { 
+                        alert('API 解析錯誤，請打開開發者工具 (F12) 查看詳細原因。' + err.message); 
+                        console.error("API Error Details:", err); 
+                    } finally { 
+                        loading.value = false; 
+                    }
+                };
+
+                const saveToHistory = () => {
+                    const entry = { ...result.value, name: targetName.value, timestamp: new Date().toLocaleString() };
+                    history.value.unshift(entry);
+                    localStorage.setItem('moan_v792_hist', JSON.stringify(history.value));
+                    showToast('已儲存至開發名單');
+                };
+
+                const restoreHistory = (item) => {
+                    result.value = item;
+                    targetName.value = item.name;
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                };
+
+                const deleteHistoryItem = (idx) => {
+                    history.value.splice(idx, 1);
+                    localStorage.setItem('moan_v792_hist', JSON.stringify(history.value));
+                };
+
+                const clearHistory = () => {
+                    if(confirm('確定清空所有開發名單？此操作無法復原。')) {
+                        history.value = [];
+                        localStorage.removeItem('moan_v792_hist');
+                    }
+                };
+
+                const exportJSON = () => {
+                    if (history.value.length === 0) return showToast('目前沒有名單可以匯出');
+                    const dataStr = JSON.stringify(history.value, null, 2);
+                    const blob = new Blob([dataStr], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    const dateTag = new Date().toISOString().slice(0,10).replace(/-/g,"");
+                    a.download = `Moan_CRM_Backup_${dateTag}.json`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    showToast('✅ 開發名單已匯出為 JSON 備份檔');
+                };
+
+                const importJSON = (event) => {
+                    const file = event.target.files[0];
+                    if (!file) return;
+                    
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const importedData = JSON.parse(e.target.result);
+                            if (Array.isArray(importedData)) {
+                                history.value = [...importedData, ...history.value];
+                                localStorage.setItem('moan_v792_hist', JSON.stringify(history.value));
+                                showToast(`✅ 成功匯入 ${importedData.length} 筆客戶資料`);
+                            } else {
+                                alert('JSON 格式錯誤，這可能不是墨案系統匯出的備份檔。');
+                            }
+                        } catch (err) { alert('檔案解析失敗，請確認檔案完整性。'); }
+                        event.target.value = ''; 
+                    };
+                    reader.readAsText(file);
+                };
+
+                const exportToPDF = () => {
+                    showToast('正在生成完整 PDF，請稍候...');
+                    const element = document.getElementById('report-content');
+                    const printHeader = element.querySelector('.print-header');
+                    if (printHeader) printHeader.classList.remove('hidden');
+
+                    const opt = {
+                        margin: 10,
+                        filename: `開發報告_${targetName.value}.pdf`,
+                        image: { type: 'jpeg', quality: 0.98 },
+                        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#020617', scrollY: 0 },
+                        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+                    };
+                    html2pdf().set(opt).from(element).save().then(() => {
+                        if (printHeader) printHeader.classList.add('hidden');
+                        showToast('PDF 匯出成功');
+                    });
+                };
+
+                const updateField = (path, e) => {
+                    const keys = path.split('.');
+                    let current = result.value;
+                    for (let i = 0; i < keys.length - 1; i++) current = current[keys[i]];
+                    current[keys[keys.length - 1]] = e.target.innerText;
+                };
+                const updatePlatform = (p, e) => { result.value.platformDetails[p] = e.target.innerText; };
+                const updateSummary = (idx, e) => { result.value.marketingModelForecast.summary[idx] = e.target.innerText; };
+                const updateContact = (key, e) => { result.value.contacts[key] = e.target.innerText; };
+                const updateAudience = (idx, e) => { result.value.audiences[idx] = e.target.innerText; };
+                const updateStrategy = (idx, field, e) => { result.value.entryStrategy[idx][field] = e.target.innerText; };
+
+                const getPlatformColor = (p) => ({ FB: 'text-blue-400', IG: 'text-pink-400', Dcard: 'text-sky-400', PTT: 'text-slate-400' }[p]);
+                const getPlatformIcon = (p) => ({ FB: 'fab fa-facebook', IG: 'fab fa-instagram', Dcard: 'fas fa-ghost', PTT: 'fas fa-terminal' }[p]);
+
+                return { 
+                    apiKey, targetName, competitorName, fileName, pdfExtracted, loading, result, history, toast, 
+                    startAnalysis, handleFileUpload, updateField, updatePlatform, updateSummary, updateContact, 
+                    updateAudience, updateStrategy, exportToPDF, saveToHistory, restoreHistory, deleteHistoryItem, 
+                    clearHistory, saveKey, getPlatformColor, getPlatformIcon, exportJSON, importJSON
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
