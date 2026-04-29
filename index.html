@@ -3,28 +3,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Customer forecast | 待開發客戶 | 企業級決策系統</title>
-    
+    <title>AI 情報中心 2-in-1 | 墨案 AdTech</title>
+
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
     <style>
-        /* [Design Intent] 隱形斗篷：在 Vue 準備好之前，隱藏所有未編譯的標籤，解決畫面裸奔 */
+        /* ============================================================
+           🔒 LOCKED — Tab 1 Customer Analysis 原始樣式，一字不動
+        ============================================================ */
         [v-cloak] { display: none !important; }
-        
+
         :root { --moan-dark: #020617; --moan-card: #0f172a; --moan-accent: #38bdf8; }
         body { background-color: var(--moan-dark); color: #f1f5f9; font-family: -apple-system, system-ui, sans-serif; }
         .glass-card { background: var(--moan-card); border: 1px solid #1e293b; border-radius: 16px; transition: all 0.3s ease; }
-        .editable-content { 
-            background: rgba(15, 23, 42, 0.6); 
-            border: 1px dashed rgba(56, 189, 248, 0.2); 
-            border-radius: 8px; 
-            padding: 12px; 
-            min-height: 40px; 
-            width: 100%; 
-            outline: none; 
+        .editable-content {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px dashed rgba(56, 189, 248, 0.2);
+            border-radius: 8px;
+            padding: 12px;
+            min-height: 40px;
+            width: 100%;
+            outline: none;
             white-space: pre-wrap;
             word-break: break-all;
         }
@@ -34,30 +38,134 @@
         .custom-scrollbar::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); border-radius: 8px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 8px; }
         input, button { min-height: 44px; font-size: 16px !important; }
+
+        /* ============================================================
+           ✅ NEW — Tab 切換列樣式
+        ============================================================ */
+        .tab-bar { border-bottom: 1px solid #1e293b; margin-bottom: 1.5rem; display: flex; gap: 0; }
+        .tab-btn {
+            padding: 12px 20px; font-size: 14px; font-weight: 600;
+            border-bottom: 2px solid transparent; cursor: pointer;
+            display: flex; align-items: center; gap: 8px;
+            color: #64748b; background: none; border-top: none; border-left: none; border-right: none;
+            transition: all 0.2s ease; min-height: 48px;
+        }
+        .tab-btn:hover { color: #cbd5e1; }
+        .tab-btn.active-ca { border-bottom-color: #38bdf8; color: #38bdf8; }
+        .tab-btn.active-brief { border-bottom-color: #a855f7; color: #a855f7; }
+        .tab-badge { font-size: 10px; background: #312e81; color: #c4b5fd; padding: 2px 8px; border-radius: 999px; }
+
+        /* ============================================================
+           ✅ NEW — Tab 2 Brief 拆解中心專屬樣式
+        ============================================================ */
+        .b-glass { background: #0f172a; border: 1px solid #1e293b; border-radius: 16px; }
+        .b-input { background: #020617; border: 1px solid #334155; border-radius: 12px; padding: 12px 16px; color: #e2e8f0; outline: none; transition: border-color 0.2s; width: 100%; }
+        .b-input:focus { border-color: #a855f7; }
+        .b-textarea { background: #020617; border: 1px solid #334155; border-radius: 12px; padding: 16px; color: #e2e8f0; outline: none; resize: none; transition: border-color 0.2s; width: 100%; min-height: 120px; line-height: 1.6; }
+        .b-textarea:focus { border-color: #a855f7; }
+
+        .product-tag { display: inline-flex; align-items: center; gap: 4px; background: #1e3a5f; border: 1px solid #3b82f6; color: #93c5fd; border-radius: 999px; padding: 3px 10px; font-size: 12px; margin: 2px; cursor: pointer; }
+        .comp-tag-a { display: inline-flex; align-items: center; gap: 4px; background: #2d1b69; border: 1px solid #8b5cf6; color: #c4b5fd; border-radius: 999px; padding: 3px 10px; font-size: 12px; margin: 2px; cursor: pointer; }
+        .comp-tag-b { display: inline-flex; align-items: center; gap: 4px; background: #1c1917; border: 1px solid #f59e0b; color: #fcd34d; border-radius: 999px; padding: 3px 10px; font-size: 12px; margin: 2px; cursor: pointer; }
+
+        .b-progress-bar { height: 4px; background: #1e293b; border-radius: 2px; overflow: hidden; margin-top: 8px; }
+        .b-progress-fill { height: 100%; background: linear-gradient(90deg, #a855f7, #38bdf8); border-radius: 2px; transition: width 0.5s ease; }
+        @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+        .pulse-dot { animation: pulse-dot 1.5s infinite; }
+
+        /* [Design Intent] GFM 表格樣式：確保 marked.js 渲染的表格有正確視覺樣式 */
+        .b-markdown h2 { color: #34d399; font-size: 1.2rem; font-weight: bold; margin-top: 1.5rem; margin-bottom: 0.75rem; border-bottom: 1px solid #1e293b; padding-bottom: 0.25rem; }
+        .b-markdown h3 { color: #818cf8; font-size: 1.05rem; font-weight: bold; margin-top: 1rem; margin-bottom: 0.5rem; }
+        .b-markdown h4 { color: #fbbf24; font-size: 0.95rem; font-weight: bold; margin-top: 0.75rem; margin-bottom: 0.4rem; }
+        .b-markdown p { margin-bottom: 0.75rem; line-height: 1.65; color: #cbd5e1; }
+        .b-markdown ul { list-style-type: disc; padding-left: 1.5rem; margin-bottom: 1rem; color: #cbd5e1; }
+        .b-markdown ol { list-style-type: decimal; padding-left: 1.5rem; margin-bottom: 1rem; color: #cbd5e1; }
+        .b-markdown li { margin-bottom: 0.3rem; color: #cbd5e1; }
+        .b-markdown strong { color: #f8fafc; font-weight: 600; }
+        .b-markdown a { color: #60a5fa; text-decoration: underline; word-break: break-all; }
+        .b-markdown blockquote { border-left: 4px solid #8b5cf6; padding-left: 1rem; margin: 1rem 0; color: #94a3b8; font-style: italic; }
+        .b-markdown table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; font-size: 0.85rem; display: table; }
+        .b-markdown thead { display: table-header-group; }
+        .b-markdown tbody { display: table-row-group; }
+        .b-markdown tr { display: table-row; }
+        .b-markdown th { background: #1e3a5f; color: #93c5fd; padding: 8px 12px; text-align: left; border: 1px solid #334155; display: table-cell; font-weight: 700; }
+        .b-markdown td { padding: 8px 12px; border: 1px solid #334155; color: #cbd5e1; vertical-align: top; display: table-cell; }
+        .b-markdown tr:nth-child(even) td { background: #0f1f35; }
+
+        .opp-card { background: linear-gradient(135deg, #064e3b, #065f46); border: 1px solid #10b981; border-radius: 10px; padding: 12px 16px; margin-bottom: 8px; }
+        .threat-card { background: linear-gradient(135deg, #7f1d1d, #991b1b); border: 1px solid #ef4444; border-radius: 10px; padding: 12px 16px; margin-bottom: 8px; }
+
+        /* ============================================================
+           ✅ NEW — 匯出容器樣式（白底藍表頭）
+        ============================================================ */
+        #pdf-export-brief {
+            display: none; background: #ffffff; color: #1e293b;
+            padding: 48px; font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+            font-size: 14px; line-height: 1.8;
+        }
+        .export-markdown h1 { font-size: 22px; font-weight: 900; color: #0f172a; border-bottom: 3px solid #1d4ed8; padding-bottom: 10px; margin-bottom: 20px; }
+        .export-markdown h2 { font-size: 17px; font-weight: 800; color: #1d4ed8; border-bottom: 2px solid #bfdbfe; padding-bottom: 6px; margin-top: 28px; margin-bottom: 12px; }
+        .export-markdown h3 { font-size: 15px; font-weight: 700; color: #1e40af; margin-top: 18px; margin-bottom: 8px; }
+        .export-markdown h4 { font-size: 13px; font-weight: 700; color: #7c3aed; margin-top: 12px; margin-bottom: 6px; }
+        .export-markdown p { color: #334155; margin-bottom: 10px; line-height: 1.8; }
+        .export-markdown ul { list-style-type: disc; padding-left: 20px; color: #334155; margin-bottom: 12px; }
+        .export-markdown ol { list-style-type: decimal; padding-left: 20px; color: #334155; margin-bottom: 12px; }
+        .export-markdown li { margin-bottom: 4px; color: #334155; }
+        .export-markdown strong { color: #0f172a; font-weight: 700; }
+        .export-markdown a { color: #2563eb; text-decoration: underline; word-break: break-all; }
+        .export-markdown blockquote { border-left: 4px solid #3b82f6; padding-left: 14px; margin: 12px 0; color: #64748b; font-style: italic; }
+        .export-markdown table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 13px; }
+        .export-markdown th { background: #1d4ed8; color: #ffffff; padding: 9px 13px; text-align: left; border: 1px solid #93c5fd; font-weight: 700; }
+        .export-markdown td { padding: 8px 13px; border: 1px solid #cbd5e1; color: #1e293b; vertical-align: top; background: #ffffff; }
+        .export-markdown tr:nth-child(even) td { background: #eff6ff; }
+        .export-footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 11px; color: #94a3b8; text-align: center; line-height: 1.6; }
+
+        .mode-btn { padding: 12px 8px; border-radius: 10px; border: 1px solid #334155; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; display: flex; flex-direction: column; align-items: center; gap: 4px; background: #020617; color: #64748b; min-height: 80px; justify-content: center; }
+        .mode-btn.selected-quick { background: #2d1b69; border-color: #a855f7; color: #c4b5fd; }
+        .mode-btn.selected-full { background: #064e3b; border-color: #10b981; color: #6ee7b7; }
+        .mode-btn:hover { border-color: #475569; color: #cbd5e1; }
     </style>
 </head>
 <body class="antialiased">
-    <div id="app" class="max-w-6xl mx-auto p-4 md:p-8 pb-32" v-cloak>
-        <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 border-b border-slate-800 pb-6">
-            <div>
-                <h1 class="text-3xl font-black tracking-tighter text-sky-500 uppercase">Customer forecast</h1>
-                <p class="text-slate-400 text-sm">待開發客戶 | V7.9.2 穩定啟動版 (聯網修復 + 免 PDF 運行)</p>
-            </div>
-            <div class="flex items-center gap-3">
-                <div class="relative flex items-center bg-slate-900 border border-slate-800 rounded-lg px-3">
-                    <i class="fas fa-key text-slate-500 mr-2 text-xs"></i>
-                    <input type="password" v-model="apiKey" @change="saveKey" placeholder="Gemini API Key" class="bg-transparent border-none focus:ring-0 text-sm w-48 py-2 outline-none">
-                </div>
-            </div>
-        </header>
+<div id="app" class="max-w-6xl mx-auto p-4 md:p-8 pb-32" v-cloak>
 
+    <!-- SHARED HEADER -->
+    <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 border-b border-slate-800 pb-6">
+        <div>
+            <h1 class="text-3xl font-black tracking-tighter text-sky-500 uppercase">AI 情報中心 <span class="text-purple-400">2-in-1</span></h1>
+            <p class="text-slate-400 text-sm">Customer Analysis + Brief 拆解雙引擎 | 墨案 AdTech 7.1</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <div class="relative flex items-center bg-slate-900 border border-slate-800 rounded-lg px-3">
+                <i class="fas fa-key text-slate-500 mr-2 text-xs"></i>
+                <input type="password" v-model="apiKey" @change="saveKey" placeholder="Gemini API Key（兩個工具共用）"
+                       class="bg-transparent border-none focus:ring-0 text-sm w-56 py-2 outline-none">
+            </div>
+        </div>
+    </header>
+
+    <!-- TAB 切換列 -->
+    <div class="tab-bar">
+        <button class="tab-btn" :class="activeTab === 'ca' ? 'active-ca' : ''" @click="activeTab = 'ca'">
+            <i class="fas fa-search"></i> Customer Analysis
+        </button>
+        <button class="tab-btn" :class="activeTab === 'brief' ? 'active-brief' : ''" @click="activeTab = 'brief'">
+            <i class="fas fa-file-search"></i> Brief 拆解中心
+            <span class="tab-badge">Quick / Full</span>
+        </button>
+    </div>
+
+    <!-- ============================================================
+         🔒 TAB 1 — CUSTOMER ANALYSIS（原始 HTML，逐字元保留）
+    ============================================================ -->
+    <div v-show="activeTab === 'ca'">
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
             <div class="glass-card p-6 lg:col-span-1">
                 <h3 class="text-xs font-bold text-slate-500 uppercase mb-4 tracking-widest flex items-center justify-between">
                     <span><i class="fas fa-file-pdf mr-2"></i> 我司產品 Sales Kit</span>
                     <span class="text-[10px] bg-slate-800 px-2 py-1 rounded text-slate-400">選填</span>
                 </h3>
-                <div class="upload-area rounded-xl p-8 text-center cursor-pointer flex flex-col items-center justify-center border-2 border-dashed border-slate-700 h-40 transition-all" 
+                <div class="upload-area rounded-xl p-8 text-center cursor-pointer flex flex-col items-center justify-center border-2 border-dashed border-slate-700 h-40 transition-all"
                      :class="pdfExtracted ? 'border-emerald-500/50 bg-emerald-500/5' : ''"
                      @click="$refs.fileInput.click()">
                     <input type="file" ref="fileInput" class="hidden" accept=".pdf" @change="handleFileUpload">
@@ -65,21 +173,20 @@
                     <p class="text-sm text-slate-300 line-clamp-1 px-2">{{ fileName || '點擊上傳簡報 PDF (選填)' }}</p>
                 </div>
             </div>
-
             <div class="glass-card p-6 flex flex-col justify-between lg:col-span-2">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                     <div>
                         <h3 class="text-xs font-bold text-slate-500 uppercase mb-2 tracking-widest"><span class="text-red-400 mr-1">*</span>目標客戶/產品</h3>
-                        <input type="text" v-model="targetName" placeholder="例如：鐳明閃擊、島瓜滷味" 
+                        <input type="text" v-model="targetName" placeholder="例如：鐳明閃擊、島瓜滷味"
                                class="w-full bg-slate-950 border border-slate-800 rounded-xl p-4 outline-none focus:border-sky-500">
                     </div>
                     <div>
                         <h3 class="text-xs font-bold text-slate-500 uppercase mb-2 tracking-widest">對標競品</h3>
-                        <input type="text" v-model="competitorName" placeholder="例如：老天祿 (選填)" 
+                        <input type="text" v-model="competitorName" placeholder="例如：老天祿 (選填)"
                                class="w-full bg-slate-950 border border-slate-800 rounded-xl p-4 outline-none focus:border-purple-500">
                     </div>
                 </div>
-                <button @click="startAnalysis" :disabled="loading || !targetName" 
+                <button @click="startAnalysis" :disabled="loading || !targetName"
                         class="w-full bg-sky-600 hover:bg-sky-500 disabled:opacity-50 h-14 rounded-xl font-bold btn-active transition-all flex items-center justify-center shadow-lg shadow-sky-900/20">
                     <span v-if="!loading"><i class="fas fa-globe mr-2"></i> 啟動 Google 聯網深度調研 (V7.9.2)</span>
                     <span v-else><i class="fas fa-spinner fa-spin mr-2"></i> 正在即時抓取全網真實情報...</span>
@@ -97,7 +204,6 @@
                 <h2 class="text-2xl font-black text-white">Prospect Report: {{ targetName }}</h2>
                 <p class="text-slate-400 text-sm">Generated by Mò Àn AI System | Date: {{ new Date().toLocaleDateString() }}</p>
             </div>
-
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="glass-card p-5 border-l-4" :class="result.prStatus.isSafe ? 'border-emerald-500' : 'border-red-500'">
                     <h4 class="text-xs font-bold mb-2 uppercase text-slate-500">公關動態偵測</h4>
@@ -108,7 +214,6 @@
                     <div contenteditable="true" @blur="updateField('competitorAnalysis', $event)" class="text-sm text-slate-200 outline-none">{{ result.competitorAnalysis }}</div>
                 </div>
             </div>
-
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div class="glass-card p-5 bg-slate-900/50">
                     <p class="text-xs text-slate-500 font-bold mb-2 uppercase">開發優先評分</p>
@@ -119,7 +224,6 @@
                     <div contenteditable="true" @blur="updateField('socialVolumeSummary', $event)" class="text-sm text-slate-300 leading-relaxed outline-none">{{ result.socialVolumeSummary }}</div>
                 </div>
             </div>
-
             <div class="glass-card p-6">
                 <h3 class="text-sm font-bold text-slate-400 mb-6 uppercase flex items-center">
                     <i class="fas fa-search-nodes mr-2"></i> 跨平台真實動態 (聯網偵測)
@@ -134,16 +238,14 @@
                     </div>
                 </div>
             </div>
-
             <section class="glass-card p-8 border-l-4 border-sky-500">
                 <h3 class="text-xl font-bold mb-6 text-white flex items-center">
                     <i class="fas fa-bullseye text-sky-400 mr-3"></i> 行銷模式與痛點深度分析
                 </h3>
-                <div contenteditable="true" @blur="updateField('marketingModelForecast.analysis', $event)" 
+                <div contenteditable="true" @blur="updateField('marketingModelForecast.analysis', $event)"
                      class="text-sm text-slate-300 mb-8 bg-slate-950 p-6 rounded-xl border border-slate-800 leading-relaxed outline-none whitespace-pre-wrap h-auto">
                     {{ result.marketingModelForecast.analysis }}
                 </div>
-                
                 <h4 class="text-xs font-bold text-sky-500 mb-4 uppercase tracking-widest">模式歸納小結</h4>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div v-for="(point, idx) in result.marketingModelForecast.summary" :key="idx" class="flex items-start gap-3 bg-sky-500/5 p-4 rounded-lg border border-sky-500/20">
@@ -152,7 +254,6 @@
                     </div>
                 </div>
             </section>
-
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <section class="glass-card p-6 bg-slate-900/50">
                     <h3 class="font-bold mb-6 flex items-center text-white"><i class="fas fa-phone-volume text-red-400 mr-2"></i> 官方聯繫線索 (官網/FB/104)</h3>
@@ -165,7 +266,6 @@
                         </div>
                     </div>
                 </section>
-
                 <section class="glass-card p-6 bg-slate-900/50">
                     <h3 class="font-bold mb-4 flex items-center text-purple-400"><i class="fas fa-users mr-2"></i> 市場受眾 (TA) 畫像</h3>
                     <div class="space-y-3">
@@ -176,10 +276,9 @@
                     </div>
                 </section>
             </div>
-
             <section class="glass-card p-8 bg-gradient-to-br from-slate-900 to-sky-950/30 border-b-4 border-sky-500">
                 <h3 class="text-xl font-bold mb-8 text-sky-300 flex items-center">
-                    <i class="fas fa-handshake mr-2"></i> 
+                    <i class="fas fa-handshake mr-2"></i>
                     {{ pdfExtracted ? '產品媒合切入策略 (基於上傳 PDF)' : '數位廣告開發建議 (AI 顧問模式)' }}
                 </h3>
                 <div class="grid grid-cols-1 gap-6">
@@ -210,24 +309,21 @@
         <div v-if="history.length > 0" class="mt-16 glass-card p-6 border-t-4 border-slate-700">
             <h3 class="text-sm font-bold text-slate-500 uppercase tracking-widest mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-800 pb-4 gap-4">
                 <span><i class="fas fa-history mr-2"></i> 開發名單庫 ({{ history.length }})</span>
-                
                 <div class="flex gap-2">
                     <button @click="$refs.jsonInput.click()" class="text-[11px] bg-slate-800 text-slate-300 border border-slate-700 px-3 py-1.5 rounded hover:bg-slate-700 transition-colors flex items-center">
                         <i class="fas fa-file-import mr-1"></i> 匯入 JSON
                     </button>
                     <input type="file" ref="jsonInput" accept=".json" class="hidden" @change="importJSON">
-                    
                     <button @click="exportJSON" class="text-[11px] bg-slate-800 text-slate-300 border border-slate-700 px-3 py-1.5 rounded hover:bg-slate-700 transition-colors flex items-center">
                         <i class="fas fa-file-export mr-1"></i> 匯出 JSON
                     </button>
-                    
                     <button @click="clearHistory" class="text-[11px] bg-red-500/10 text-red-400 border border-red-500/20 px-3 py-1.5 rounded hover:bg-red-500/20 transition-colors flex items-center">
                         清空全部
                     </button>
                 </div>
             </h3>
             <div class="max-h-[400px] overflow-y-auto custom-scrollbar space-y-3 pr-2">
-                <div v-for="(item, idx) in history" :key="idx" 
+                <div v-for="(item, idx) in history" :key="idx"
                      class="bg-slate-900 p-4 rounded-xl border border-slate-800 hover:border-sky-500/50 cursor-pointer transition-all flex justify-between items-center group">
                     <div @click="restoreHistory(item)" class="flex-1">
                         <div class="flex items-center gap-3">
@@ -242,108 +338,342 @@
                 </div>
             </div>
         </div>
+    </div>
+    <!-- END TAB 1 🔒 -->
 
-        <div v-if="toast.show" class="fixed bottom-10 left-1/2 -translate-x-1/2 bg-sky-600 text-white px-8 py-3 rounded-full shadow-2xl z-50 flex items-center">
-            <i class="fas fa-check-circle mr-2"></i> {{ toast.msg }}
+
+    <!-- ============================================================
+         ✅ TAB 2 — BRIEF 拆解中心
+    ============================================================ -->
+    <div v-show="activeTab === 'brief'">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <!-- 左側輸入區 -->
+            <div class="lg:col-span-1 flex flex-col gap-4">
+                <div class="b-glass p-5">
+                    <p class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">
+                        <i class="fas fa-sliders-h mr-2"></i> 分析模式
+                    </p>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button class="mode-btn" :class="bMode === 'quick' ? 'selected-quick' : ''" @click="bMode = 'quick'">
+                            <i class="fas fa-bolt text-lg"></i>
+                            <span>Quick</span>
+                            <span style="font-size:11px; font-weight:400; opacity:0.7;">4 章節・省 Token</span>
+                        </button>
+                        <button class="mode-btn" :class="bMode === 'full' ? 'selected-full' : ''" @click="bMode = 'full'">
+                            <i class="fas fa-file-alt text-lg"></i>
+                            <span>Full</span>
+                            <span style="font-size:11px; font-weight:400; opacity:0.7;">8 章節・完整提案</span>
+                        </button>
+                    </div>
+                    <p class="text-xs text-slate-600 mt-2 text-center">
+                        <span v-if="bMode === 'quick'">⚡ Exec Summary + 競品 + 機會威脅 + 策略</span>
+                        <span v-else>📄 8 章節完整版，對標正式提案規格</span>
+                    </p>
+                </div>
+
+                <div class="b-glass p-5">
+                    <div class="flex justify-between items-center mb-3">
+                        <p class="text-xs font-bold text-slate-500 uppercase tracking-widest">
+                            <i class="fas fa-edit mr-2"></i> Brief 輸入
+                            <span class="text-slate-600 normal-case font-normal ml-1">（最少填客戶名稱）</span>
+                        </p>
+                        <button @click="bClearData" class="text-slate-600 hover:text-red-400 transition-colors text-xs">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                    <textarea v-model="bBriefText" class="b-textarea"
+                        placeholder="可只填：品牌名稱 + 產品 + 競品。有多少填多少，其餘由 AI 聯網補全。"></textarea>
+                </div>
+
+                <div class="b-glass p-5">
+                    <p class="text-xs font-bold text-sky-500 uppercase tracking-widest mb-3">
+                        <i class="fas fa-box-open mr-2"></i> 產品線
+                        <span class="text-slate-600 normal-case font-normal ml-1">（選填）</span>
+                    </p>
+                    <div class="flex gap-2 mb-2">
+                        <input v-model="bProductInput" @keyup.enter="bAddProduct" class="b-input flex-1 text-sm" style="min-height:40px; padding:8px 12px;" placeholder="輸入後按 Enter 加入">
+                        <button @click="bAddProduct" class="bg-sky-700 hover:bg-sky-600 text-white px-3 rounded-xl transition-colors" style="min-height:40px;">
+                            <i class="fas fa-plus text-xs"></i>
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap min-h-[28px]">
+                        <span v-for="(p, i) in bProducts" :key="i" class="product-tag" @click="bRemoveProduct(i)">
+                            {{ p }} <i class="fas fa-times text-xs ml-1"></i>
+                        </span>
+                        <span v-if="bProducts.length === 0" class="text-xs text-slate-600 italic p-1">尚未設定</span>
+                    </div>
+                </div>
+
+                <div class="b-glass p-5">
+                    <p class="text-xs font-bold text-purple-400 uppercase tracking-widest mb-4">
+                        <i class="fas fa-chess mr-2"></i> 競品設定
+                        <span class="text-slate-600 normal-case font-normal ml-1">（選填）</span>
+                    </p>
+                    <p class="text-xs text-purple-300 font-semibold mb-2">戰場 A｜主流市場</p>
+                    <div class="flex gap-2 mb-2">
+                        <input v-model="bCompAInput" @keyup.enter="bAddCompA" class="b-input flex-1 text-sm" style="min-height:40px; padding:8px 12px;" placeholder="例：豐力富、克寧...">
+                        <button @click="bAddCompA" class="bg-purple-700 hover:bg-purple-600 text-white px-3 rounded-xl transition-colors" style="min-height:40px;">
+                            <i class="fas fa-plus text-xs"></i>
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap min-h-[24px] mb-4">
+                        <span v-for="(c, i) in bCompA" :key="i" class="comp-tag-a" @click="bRemoveCompA(i)">
+                            {{ c }} <i class="fas fa-times text-xs ml-1"></i>
+                        </span>
+                        <span v-if="bCompA.length === 0" class="text-xs text-slate-600 italic p-1">尚未設定</span>
+                    </div>
+                    <p class="text-xs text-yellow-300 font-semibold mb-2">戰場 B｜細分市場</p>
+                    <div class="flex gap-2 mb-2">
+                        <input v-model="bCompBInput" @keyup.enter="bAddCompB" class="b-input flex-1 text-sm" style="min-height:40px; padding:8px 12px;" placeholder="例：倍適、貝氏...">
+                        <button @click="bAddCompB" class="bg-yellow-700 hover:bg-yellow-600 text-white px-3 rounded-xl transition-colors" style="min-height:40px;">
+                            <i class="fas fa-plus text-xs"></i>
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap min-h-[24px]">
+                        <span v-for="(c, i) in bCompB" :key="i" class="comp-tag-b" @click="bRemoveCompB(i)">
+                            {{ c }} <i class="fas fa-times text-xs ml-1"></i>
+                        </span>
+                        <span v-if="bCompB.length === 0" class="text-xs text-slate-600 italic p-1">尚未設定</span>
+                    </div>
+                </div>
+
+                <button @click="bLoadDemo" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 h-12 rounded-xl text-sm font-medium transition-colors flex items-center justify-center gap-2 btn-active">
+                    <i class="fas fa-flask text-purple-400"></i> 載入卡洛塔妮範例
+                </button>
+
+                <button @click="bAnalyze" :disabled="bIsAnalyzing || !bBriefText"
+                        class="w-full h-14 rounded-xl font-bold btn-active transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                        :class="bMode === 'quick' ? 'bg-purple-700 hover:bg-purple-600 shadow-purple-900/20' : 'bg-emerald-700 hover:bg-emerald-600 shadow-emerald-900/20'">
+                    <i v-if="bIsAnalyzing" class="fas fa-spinner fa-spin text-lg"></i>
+                    <i v-else class="fas fa-rocket text-lg"></i>
+                    {{ bIsAnalyzing ? bStepLabel : (bMode === 'quick' ? '啟動 Quick 4 章節調研' : '啟動 Full 8 章節調研') }}
+                </button>
+
+                <div v-if="bIsAnalyzing">
+                    <div class="b-progress-bar">
+                        <div class="b-progress-fill" :style="{ width: bProgress + '%' }"></div>
+                    </div>
+                    <p class="text-xs text-center text-slate-600 mt-2 flex items-center justify-center gap-2">
+                        <span class="pulse-dot inline-block w-2 h-2 rounded-full bg-purple-500"></span>
+                        {{ bStepLabel }}
+                    </p>
+                </div>
+            </div>
+
+            <!-- 右側結果區 -->
+            <div class="lg:col-span-2 space-y-5" ref="bResultPanel">
+
+                <div v-if="!bHasResult && !bIsAnalyzing"
+                     class="min-h-[600px] flex flex-col justify-center items-center border-2 border-dashed border-slate-800 rounded-2xl p-8 text-center">
+                    <i class="fas fa-file-search text-5xl mb-4 text-slate-700"></i>
+                    <p class="text-lg font-bold text-slate-400">等待啟動 Brief 調研</p>
+                    <p class="text-sm text-slate-600 mt-2 max-w-sm">最少只填客戶名稱即可啟動。選 Quick 省 Token，選 Full 出完整提案報告。</p>
+                    <div class="mt-6 grid grid-cols-2 gap-2 w-full max-w-xs text-left">
+                        <div v-for="c in bChapterPreview" :key="c.num" class="b-glass p-3 border border-slate-800">
+                            <p class="text-xs text-slate-600">Ch.{{ c.num }}</p>
+                            <p class="text-xs font-semibold text-slate-400">{{ c.title }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div v-if="bIsAnalyzing" class="min-h-[400px] flex flex-col justify-center items-center b-glass rounded-2xl p-8">
+                    <div class="relative w-20 h-20 mb-6">
+                        <div class="absolute inset-0 rounded-full border-4 border-slate-800"></div>
+                        <div class="absolute inset-0 rounded-full border-4 border-t-purple-500 border-r-transparent border-b-transparent border-l-transparent animate-spin"></div>
+                        <div class="absolute inset-2 rounded-full border-4 border-t-transparent border-r-sky-400 border-b-transparent border-l-transparent animate-spin" style="animation-direction:reverse;animation-duration:1.5s;"></div>
+                        <i class="fas fa-search text-2xl text-slate-400 absolute inset-0 flex items-center justify-center" style="display:flex;"></i>
+                    </div>
+                    <p class="text-purple-400 font-bold text-lg">{{ bMode === 'quick' ? 'Quick 4 章節' : 'Full 8 章節' }} 調研進行中</p>
+                    <p class="text-slate-500 text-sm mt-2 text-center max-w-sm">{{ bStepLabel }}</p>
+                    <div class="mt-4 w-full max-w-xs b-progress-bar">
+                        <div class="b-progress-fill" :style="{ width: bProgress + '%' }"></div>
+                    </div>
+                    <p class="text-xs text-slate-700 mt-2">{{ Math.round(bProgress) }}% 完成</p>
+                </div>
+
+                <template v-if="bHasResult">
+                    <!-- 操作列：四種格式 -->
+                    <div class="flex flex-wrap justify-between items-center b-glass p-4 rounded-2xl gap-3">
+                        <div>
+                            <p class="text-purple-400 font-bold flex items-center gap-2">
+                                <i class="fas fa-check-circle"></i>
+                                {{ bMode === 'quick' ? 'Quick 4 章節' : 'Full 8 章節' }} 報告生成完畢
+                            </p>
+                            <p class="text-xs text-slate-600 mt-1">4 種格式下載 · 選擇最適合你的輸出方式</p>
+                        </div>
+                        <div class="flex gap-2 flex-wrap">
+                            <button @click="bCopyReport" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 h-11 rounded-xl text-xs font-medium transition-colors flex items-center gap-1.5 btn-active">
+                                <i class="fas fa-copy text-sky-400"></i> 複製+Prompt
+                            </button>
+                            <button @click="bDownloadPDF" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 h-11 rounded-xl text-xs font-medium transition-colors flex items-center gap-1.5 btn-active">
+                                <i class="fas fa-file-pdf text-red-400"></i> PDF
+                            </button>
+                            <button @click="bDownloadHTML" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 h-11 rounded-xl text-xs font-medium transition-colors flex items-center gap-1.5 btn-active">
+                                <i class="fas fa-code text-emerald-400"></i> HTML
+                            </button>
+                            <button @click="bDownloadMD" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 h-11 rounded-xl text-xs font-medium transition-colors flex items-center gap-1.5 btn-active">
+                                <i class="fas fa-hashtag text-yellow-400"></i> .md
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 機會/威脅摘要卡片 -->
+                    <div v-if="bSummary.opportunities.length > 0 || bSummary.threats.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="b-glass p-4 rounded-2xl border border-emerald-900">
+                            <p class="text-emerald-400 font-bold text-sm flex items-center gap-2 mb-3">
+                                <i class="fas fa-arrow-up"></i> 機會（AI 萃取）
+                            </p>
+                            <div v-for="(o, i) in bSummary.opportunities" :key="i" class="opp-card">
+                                <p class="text-xs text-emerald-300 font-semibold">機會 {{ i+1 }}</p>
+                                <p class="text-sm text-emerald-100 mt-1">{{ o }}</p>
+                            </div>
+                        </div>
+                        <div class="b-glass p-4 rounded-2xl border border-red-900">
+                            <p class="text-red-400 font-bold text-sm flex items-center gap-2 mb-3">
+                                <i class="fas fa-exclamation-triangle"></i> 威脅（AI 萃取）
+                            </p>
+                            <div v-for="(t, i) in bSummary.threats" :key="i" class="threat-card">
+                                <p class="text-xs text-red-300 font-semibold">威脅 {{ i+1 }}</p>
+                                <p class="text-sm text-red-100 mt-1">{{ t }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 完整 Markdown 報告 -->
+                    <div class="b-glass p-6 rounded-2xl min-h-[500px]">
+                        <div class="b-markdown" v-html="bRenderedMarkdown"></div>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <!-- Tab 2 PDF 匯出容器 -->
+        <div id="pdf-export-brief">
+            <div class="export-markdown">
+                <h1>市場情報調研報告</h1>
+                <div v-html="bRenderedMarkdown"></div>
+            </div>
+            <div class="export-footer">
+                本報告由 AI 輔助系統結合 Google 即時聯網搜尋自動生成，資料來源涵蓋公開網路資訊、新聞媒體及社群平台。<br>
+                所有數據與分析僅供行銷策略參考，市場估算數字建議以官方來源或第三方調研數據進行校正。<br>
+                報告生成日期：{{ new Date().toLocaleDateString('zh-TW') }} ｜本文件內容不構成任何商業保證。
+            </div>
         </div>
     </div>
+    <!-- END TAB 2 -->
 
-    <script>
-        const { createApp, ref, onMounted } = Vue;
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    <!-- 共用 Toast -->
+    <div v-if="toast.show" class="fixed bottom-10 left-1/2 -translate-x-1/2 bg-sky-600 text-white px-8 py-3 rounded-full shadow-2xl z-50 flex items-center">
+        <i class="fas fa-check-circle mr-2"></i> {{ toast.msg }}
+    </div>
 
-        createApp({
-            setup() {
-                const apiKey = ref('');
-                const targetName = ref('');
-                const competitorName = ref('');
-                const pdfText = ref('');
-                const fileName = ref('');
-                const pdfExtracted = ref(false);
-                const loading = ref(false);
-                const result = ref(null);
-                const history = ref([]);
-                const toast = ref({ show: false, msg: '' });
+</div>
 
-                onMounted(() => {
-                    // [Design Intent] 防呆設計：加入 try-catch 防止載入舊的錯誤資料導致白畫面
-                    try {
-                        const savedKey = localStorage.getItem('moan_v792_key');
-                        if (savedKey) apiKey.value = savedKey;
-                        
-                        const savedHist = localStorage.getItem('moan_v792_hist');
-                        if (savedHist) history.value = JSON.parse(savedHist);
-                    } catch (e) {
-                        console.error("本地資料格式不符，已重置");
-                        localStorage.removeItem('moan_v792_hist');
+<script>
+    const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    // [Design Intent] 全域啟用 GFM 模式 + breaks，確保 Markdown 表格與換行正確渲染
+    // 這是解決表格「亂碼」（原始 | 符號外漏）的關鍵設定，必須在 Vue createApp 之前執行
+    marked.use({ gfm: true, breaks: true });
+
+    createApp({
+        setup() {
+
+            // ============================================================
+            // SHARED
+            // ============================================================
+            const apiKey = ref('');
+            const toast = ref({ show: false, msg: '' });
+            const activeTab = ref('ca');
+
+            const showToast = (msg) => {
+                toast.value = { show: true, msg };
+                setTimeout(() => { toast.value.show = false; }, 3000);
+            };
+
+            onMounted(() => {
+                try {
+                    const savedKey = localStorage.getItem('moan_v792_key');
+                    if (savedKey) apiKey.value = savedKey;
+                    const savedHist = localStorage.getItem('moan_v792_hist');
+                    if (savedHist) history.value = JSON.parse(savedHist);
+                } catch (e) {
+                    console.error("本地資料格式不符，已重置");
+                    localStorage.removeItem('moan_v792_hist');
+                }
+                try {
+                    const s1 = localStorage.getItem('moan_brief_v71');
+                    const s2 = localStorage.getItem('moan_products_v71');
+                    const s3 = localStorage.getItem('moan_compa_v71');
+                    const s4 = localStorage.getItem('moan_compb_v71');
+                    if (s1) bBriefText.value = s1;
+                    if (s2) bProducts.value = JSON.parse(s2);
+                    if (s3) bCompA.value = JSON.parse(s3);
+                    if (s4) bCompB.value = JSON.parse(s4);
+                } catch(e) { console.error("Tab2 本地資料讀取失敗"); }
+            });
+
+            const saveKey = () => { localStorage.setItem('moan_v792_key', apiKey.value); };
+
+            // ============================================================
+            // 🔒 TAB 1 — CUSTOMER ANALYSIS 原始邏輯，一字不動
+            // ============================================================
+            const targetName = ref('');
+            const competitorName = ref('');
+            const pdfText = ref('');
+            const fileName = ref('');
+            const pdfExtracted = ref(false);
+            const loading = ref(false);
+            const result = ref(null);
+            const history = ref([]);
+
+            const handleFileUpload = async (event) => {
+                const file = event.target.files[0];
+                if (!file) return;
+                fileName.value = file.name;
+                loading.value = true;
+                try {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                    let fullText = "";
+                    for (let i = 1; i <= pdf.numPages; i++) {
+                        const page = await pdf.getPage(i);
+                        const textContent = await page.getTextContent();
+                        fullText += textContent.items.map(item => item.str).join(' ');
                     }
-                });
+                    pdfText.value = fullText;
+                    pdfExtracted.value = true;
+                    showToast('產品 Sales Kit 讀取成功');
+                } catch (err) { alert('PDF 讀取失敗'); } finally { loading.value = false; }
+            };
 
-                const saveKey = () => {
-                    localStorage.setItem('moan_v792_key', apiKey.value);
-                };
+            const cleanJsonStrings = (obj) => {
+                if (typeof obj === 'string') { return obj.replace(/\*\*/g, '').replace(/#/g, '').trim(); }
+                if (Array.isArray(obj)) return obj.map(cleanJsonStrings);
+                if (obj !== null && typeof obj === 'object') {
+                    const newObj = {};
+                    for (let key in obj) newObj[key] = cleanJsonStrings(obj[key]);
+                    return newObj;
+                }
+                return obj;
+            };
 
-                const showToast = (msg) => {
-                    toast.value = { show: true, msg };
-                    setTimeout(() => { toast.value.show = false }, 3000);
-                };
-
-                const handleFileUpload = async (event) => {
-                    const file = event.target.files[0];
-                    if (!file) return;
-                    fileName.value = file.name;
-                    loading.value = true;
-                    try {
-                        const arrayBuffer = await file.arrayBuffer();
-                        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-                        let fullText = "";
-                        for (let i = 1; i <= pdf.numPages; i++) {
-                            const page = await pdf.getPage(i);
-                            const textContent = await page.getTextContent();
-                            fullText += textContent.items.map(item => item.str).join(' ');
-                        }
-                        pdfText.value = fullText;
-                        pdfExtracted.value = true;
-                        showToast('產品 Sales Kit 讀取成功');
-                    } catch (err) { alert('PDF 讀取失敗'); } finally { loading.value = false; }
-                };
-
-                // [Design Intent] 安全的字串淨化器，保護網址不被破壞
-                const cleanJsonStrings = (obj) => {
-                    if (typeof obj === 'string') {
-                        // 只移除單純的 markdown * 號和多餘的 #，保留原本 URL 中的內容
-                        return obj.replace(/\*\*/g, '').replace(/#/g, '').trim();
-                    }
-                    if (Array.isArray(obj)) return obj.map(cleanJsonStrings);
-                    if (obj !== null && typeof obj === 'object') {
-                        const newObj = {};
-                        for (let key in obj) newObj[key] = cleanJsonStrings(obj[key]);
-                        return newObj;
-                    }
-                    return obj;
-                };
-
-                const startAnalysis = async () => {
-                    if (!apiKey.value || !targetName.value) {
-                        alert("請確認已輸入 API Key 與目標客戶名稱！");
-                        return;
-                    }
-                    saveKey(); 
-                    loading.value = true;
-
-                    const strategyPrompt = pdfExtracted.value 
-                        ? `必須輸出「策略 01、策略 02、策略 03」三個區塊。請參考以下我司產品背景，並排除 CDP 等大型系統：\n"${pdfText.value.substring(0, 3000)}"` 
-                        : `未提供我司產品簡報。請發揮您作為資深數位廣告專家的經驗，針對該客戶痛點，主動規劃 3 個最適合的「數位廣告行銷方案/開發切入點」。`;
-
-                    const prompt = `你是 CIO 墨案。對「${targetName.value}」執行深度調研。
-                    
+            const startAnalysis = async () => {
+                if (!apiKey.value || !targetName.value) { alert("請確認已輸入 API Key 與目標客戶名稱！"); return; }
+                saveKey();
+                loading.value = true;
+                const strategyPrompt = pdfExtracted.value
+                    ? `必須輸出「策略 01、策略 02、策略 03」三個區塊。請參考以下我司產品背景，並排除 CDP 等大型系統：\n"${pdfText.value.substring(0, 3000)}"`
+                    : `未提供我司產品簡報。請發揮您作為資深數位廣告專家的經驗，針對該客戶痛點，主動規劃 3 個最適合的「數位廣告行銷方案/開發切入點」。`;
+                const prompt = `你是 CIO 墨案。對「${targetName.value}」執行深度調研。
                     【數據檢索鐵律】：
                     1. 官方聯繫線索：請使用 Google 聯網搜尋 官網(site:${targetName.value}官網網域)、FB官方粉專、104人力銀行。嚴禁推測，若找到請註明來源。
                     2. 跨平台動態：請針對 FB, IG, Dcard, PTT 各自寫一段 50 字以上的真實觀察。嚴禁發明帳號。
                     3. 行銷模式與痛點：分析該品牌在市場中的定位與目前遇到的成長瓶頸，篇幅約 300 字。
                     4. 產品媒合策略：${strategyPrompt}
                     5. 競品對標：若對標競品為「${competitorName.value || '無'}」，請分析其在市場聲量上的具體差異。
-
                     【輸出鐵律】：請直接輸出純 JSON 格式，不要有任何 Markdown (如 \`\`\`json) 也不要有開頭結尾的廢話。
                     {
                         "score": 數字(0-100),
@@ -360,145 +690,404 @@
                             { "strategy": "策略3長描述", "conclusion": "小結3" }
                         ]
                     }`;
-
-                    try {
-                        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey.value}`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                contents: [{ parts: [{ text: prompt }] }],
-                                // [Design Intent] 強制啟動 Google Search 聯網工具
-                                tools: [{ googleSearch: {} }]
-                            })
-                        });
-                        const data = await response.json();
-                        
-                        if (data.error) throw new Error(data.error.message);
-                        
-                        let rawText = data.candidates[0].content.parts[0].text;
-                        
-                        // [Design Intent] 手工攔截器：挖出 JSON，過濾雜訊
-                        const firstBrace = rawText.indexOf('{');
-                        const lastBrace = rawText.lastIndexOf('}');
-                        if (firstBrace !== -1 && lastBrace !== -1) {
-                            rawText = rawText.substring(firstBrace, lastBrace + 1);
-                        }
-                        
-                        const parsedData = JSON.parse(rawText);
-                        result.value = cleanJsonStrings(parsedData);
-                        
-                        showToast('聯網深度調研完成');
-                    } catch (err) { 
-                        alert('API 解析錯誤，請打開開發者工具 (F12) 查看詳細原因。' + err.message); 
-                        console.error("API Error Details:", err); 
-                    } finally { 
-                        loading.value = false; 
-                    }
-                };
-
-                const saveToHistory = () => {
-                    const entry = { ...result.value, name: targetName.value, timestamp: new Date().toLocaleString() };
-                    history.value.unshift(entry);
-                    localStorage.setItem('moan_v792_hist', JSON.stringify(history.value));
-                    showToast('已儲存至開發名單');
-                };
-
-                const restoreHistory = (item) => {
-                    result.value = item;
-                    targetName.value = item.name;
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                };
-
-                const deleteHistoryItem = (idx) => {
-                    history.value.splice(idx, 1);
-                    localStorage.setItem('moan_v792_hist', JSON.stringify(history.value));
-                };
-
-                const clearHistory = () => {
-                    if(confirm('確定清空所有開發名單？此操作無法復原。')) {
-                        history.value = [];
-                        localStorage.removeItem('moan_v792_hist');
-                    }
-                };
-
-                const exportJSON = () => {
-                    if (history.value.length === 0) return showToast('目前沒有名單可以匯出');
-                    const dataStr = JSON.stringify(history.value, null, 2);
-                    const blob = new Blob([dataStr], { type: 'application/json' });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    const dateTag = new Date().toISOString().slice(0,10).replace(/-/g,"");
-                    a.download = `Moan_CRM_Backup_${dateTag}.json`;
-                    a.click();
-                    URL.revokeObjectURL(url);
-                    showToast('✅ 開發名單已匯出為 JSON 備份檔');
-                };
-
-                const importJSON = (event) => {
-                    const file = event.target.files[0];
-                    if (!file) return;
-                    
-                    const reader = new FileReader();
-                    reader.onload = (e) => {
-                        try {
-                            const importedData = JSON.parse(e.target.result);
-                            if (Array.isArray(importedData)) {
-                                history.value = [...importedData, ...history.value];
-                                localStorage.setItem('moan_v792_hist', JSON.stringify(history.value));
-                                showToast(`✅ 成功匯入 ${importedData.length} 筆客戶資料`);
-                            } else {
-                                alert('JSON 格式錯誤，這可能不是墨案系統匯出的備份檔。');
-                            }
-                        } catch (err) { alert('檔案解析失敗，請確認檔案完整性。'); }
-                        event.target.value = ''; 
-                    };
-                    reader.readAsText(file);
-                };
-
-                const exportToPDF = () => {
-                    showToast('正在生成完整 PDF，請稍候...');
-                    const element = document.getElementById('report-content');
-                    const printHeader = element.querySelector('.print-header');
-                    if (printHeader) printHeader.classList.remove('hidden');
-
-                    const opt = {
-                        margin: 10,
-                        filename: `開發報告_${targetName.value}.pdf`,
-                        image: { type: 'jpeg', quality: 0.98 },
-                        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#020617', scrollY: 0 },
-                        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-                        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
-                    };
-                    html2pdf().set(opt).from(element).save().then(() => {
-                        if (printHeader) printHeader.classList.add('hidden');
-                        showToast('PDF 匯出成功');
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey.value}`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], tools: [{ googleSearch: {} }] })
                     });
-                };
+                    const data = await response.json();
+                    if (data.error) throw new Error(data.error.message);
+                    let rawText = data.candidates[0].content.parts[0].text;
+                    const firstBrace = rawText.indexOf('{');
+                    const lastBrace = rawText.lastIndexOf('}');
+                    if (firstBrace !== -1 && lastBrace !== -1) rawText = rawText.substring(firstBrace, lastBrace + 1);
+                    const parsedData = JSON.parse(rawText);
+                    result.value = cleanJsonStrings(parsedData);
+                    showToast('聯網深度調研完成');
+                } catch (err) {
+                    alert('API 解析錯誤，請打開開發者工具 (F12) 查看詳細原因。' + err.message);
+                    console.error("API Error Details:", err);
+                } finally { loading.value = false; }
+            };
 
-                const updateField = (path, e) => {
-                    const keys = path.split('.');
-                    let current = result.value;
-                    for (let i = 0; i < keys.length - 1; i++) current = current[keys[i]];
-                    current[keys[keys.length - 1]] = e.target.innerText;
+            const saveToHistory = () => {
+                const entry = { ...result.value, name: targetName.value, timestamp: new Date().toLocaleString() };
+                history.value.unshift(entry);
+                localStorage.setItem('moan_v792_hist', JSON.stringify(history.value));
+                showToast('已儲存至開發名單');
+            };
+            const restoreHistory = (item) => { result.value = item; targetName.value = item.name; window.scrollTo({ top: 0, behavior: 'smooth' }); };
+            const deleteHistoryItem = (idx) => { history.value.splice(idx, 1); localStorage.setItem('moan_v792_hist', JSON.stringify(history.value)); };
+            const clearHistory = () => {
+                if (confirm('確定清空所有開發名單？此操作無法復原。')) { history.value = []; localStorage.removeItem('moan_v792_hist'); }
+            };
+            const exportJSON = () => {
+                if (history.value.length === 0) return showToast('目前沒有名單可以匯出');
+                const dataStr = JSON.stringify(history.value, null, 2);
+                const blob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Moan_CRM_Backup_${new Date().toISOString().slice(0,10).replace(/-/g,"")}.json`;
+                a.click(); URL.revokeObjectURL(url);
+                showToast('✅ 開發名單已匯出為 JSON 備份檔');
+            };
+            const importJSON = (event) => {
+                const file = event.target.files[0]; if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const importedData = JSON.parse(e.target.result);
+                        if (Array.isArray(importedData)) {
+                            history.value = [...importedData, ...history.value];
+                            localStorage.setItem('moan_v792_hist', JSON.stringify(history.value));
+                            showToast(`✅ 成功匯入 ${importedData.length} 筆客戶資料`);
+                        } else { alert('JSON 格式錯誤，這可能不是墨案系統匯出的備份檔。'); }
+                    } catch (err) { alert('檔案解析失敗，請確認檔案完整性。'); }
+                    event.target.value = '';
                 };
-                const updatePlatform = (p, e) => { result.value.platformDetails[p] = e.target.innerText; };
-                const updateSummary = (idx, e) => { result.value.marketingModelForecast.summary[idx] = e.target.innerText; };
-                const updateContact = (key, e) => { result.value.contacts[key] = e.target.innerText; };
-                const updateAudience = (idx, e) => { result.value.audiences[idx] = e.target.innerText; };
-                const updateStrategy = (idx, field, e) => { result.value.entryStrategy[idx][field] = e.target.innerText; };
-
-                const getPlatformColor = (p) => ({ FB: 'text-blue-400', IG: 'text-pink-400', Dcard: 'text-sky-400', PTT: 'text-slate-400' }[p]);
-                const getPlatformIcon = (p) => ({ FB: 'fab fa-facebook', IG: 'fab fa-instagram', Dcard: 'fas fa-ghost', PTT: 'fas fa-terminal' }[p]);
-
-                return { 
-                    apiKey, targetName, competitorName, fileName, pdfExtracted, loading, result, history, toast, 
-                    startAnalysis, handleFileUpload, updateField, updatePlatform, updateSummary, updateContact, 
-                    updateAudience, updateStrategy, exportToPDF, saveToHistory, restoreHistory, deleteHistoryItem, 
-                    clearHistory, saveKey, getPlatformColor, getPlatformIcon, exportJSON, importJSON
+                reader.readAsText(file);
+            };
+            const exportToPDF = () => {
+                showToast('正在生成完整 PDF，請稍候...');
+                const element = document.getElementById('report-content');
+                const printHeader = element.querySelector('.print-header');
+                if (printHeader) printHeader.classList.remove('hidden');
+                const opt = {
+                    margin: 10, filename: `開發報告_${targetName.value}.pdf`,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2, useCORS: true, backgroundColor: '#020617', scrollY: 0 },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                    pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
                 };
-            }
-        }).mount('#app');
-    </script>
+                html2pdf().set(opt).from(element).save().then(() => {
+                    if (printHeader) printHeader.classList.add('hidden');
+                    showToast('PDF 匯出成功');
+                });
+            };
+            const updateField = (path, e) => {
+                const keys = path.split('.'); let current = result.value;
+                for (let i = 0; i < keys.length - 1; i++) current = current[keys[i]];
+                current[keys[keys.length - 1]] = e.target.innerText;
+            };
+            const updatePlatform = (p, e) => { result.value.platformDetails[p] = e.target.innerText; };
+            const updateSummary = (idx, e) => { result.value.marketingModelForecast.summary[idx] = e.target.innerText; };
+            const updateContact = (key, e) => { result.value.contacts[key] = e.target.innerText; };
+            const updateAudience = (idx, e) => { result.value.audiences[idx] = e.target.innerText; };
+            const updateStrategy = (idx, field, e) => { result.value.entryStrategy[idx][field] = e.target.innerText; };
+            const getPlatformColor = (p) => ({ FB: 'text-blue-400', IG: 'text-pink-400', Dcard: 'text-sky-400', PTT: 'text-slate-400' }[p]);
+            const getPlatformIcon = (p) => ({ FB: 'fab fa-facebook', IG: 'fab fa-instagram', Dcard: 'fas fa-ghost', PTT: 'fas fa-terminal' }[p]);
+
+            // ============================================================
+            // ✅ TAB 2 — BRIEF 拆解中心
+            // ============================================================
+            const bResultPanel = ref(null);
+            const bBriefText = ref('');
+            const bMode = ref('quick');
+            const bIsAnalyzing = ref(false);
+            const bHasResult = ref(false);
+            const bRawMarkdown = ref('');
+            const bProgress = ref(0);
+            const bStepLabel = ref('');
+            const bSummary = ref({ opportunities: [], threats: [] });
+            const bProducts = ref([]);
+            const bProductInput = ref('');
+            const bCompA = ref([]);
+            const bCompAInput = ref('');
+            const bCompB = ref([]);
+            const bCompBInput = ref('');
+
+            const bChapterPreview = [
+                { num: 1, title: 'Executive Summary' }, { num: 2, title: '市場概況' },
+                { num: 3, title: '品牌資產 × SWOT' },   { num: 4, title: '競品雙戰場分析' },
+                { num: 5, title: '訊息缺口矩陣' },       { num: 6, title: '機會與威脅' },
+                { num: 7, title: '行銷策略建議' },        { num: 8, title: 'Quick Wins 行動清單' }
+            ];
+
+            watch(bBriefText, v => localStorage.setItem('moan_brief_v71', v));
+            watch(bProducts, v => localStorage.setItem('moan_products_v71', JSON.stringify(v)), { deep: true });
+            watch(bCompA, v => localStorage.setItem('moan_compa_v71', JSON.stringify(v)), { deep: true });
+            watch(bCompB, v => localStorage.setItem('moan_compb_v71', JSON.stringify(v)), { deep: true });
+
+            const bAddProduct = () => { const v = bProductInput.value.trim(); if (v && !bProducts.value.includes(v)) bProducts.value.push(v); bProductInput.value = ''; };
+            const bRemoveProduct = i => bProducts.value.splice(i, 1);
+            const bAddCompA = () => { const v = bCompAInput.value.trim(); if (v && !bCompA.value.includes(v)) bCompA.value.push(v); bCompAInput.value = ''; };
+            const bRemoveCompA = i => bCompA.value.splice(i, 1);
+            const bAddCompB = () => { const v = bCompBInput.value.trim(); if (v && !bCompB.value.includes(v)) bCompB.value.push(v); bCompBInput.value = ''; };
+            const bRemoveCompB = i => bCompB.value.splice(i, 1);
+
+            const bLoadDemo = () => {
+                bBriefText.value = `友華生技 / 卡洛塔妮 Karihome\n2026 H2 成人系列行銷提案\n\n品牌背景：卡洛塔妮擁有 30 年羊奶研究，全亞太羊奶第一品牌，嬰幼兒羊奶心佔率第一，目前擴展至成人線。\n\n本次目標產品：\n1. 高鈣羊 — 成人鈣質補充，低GI，15種關鍵營養，全家適用 (4+)\n2. 金選羊 (NPD) — 50+ 三效全護 (葉黃素+葡萄糖胺+Omega 3+D&K+高鈣)\n\nH2 行銷目標：建立成人線心智佔位，主打 MOMO 電商 + LINE LAP + 醫專KOL 三線策略。`;
+                bProducts.value = ['高鈣羊（全家 4+）', '金選羊（50+ 銀髮）'];
+                bCompA.value = ['豐力富', '克寧', '安怡', '桂格'];
+                bCompB.value = ['倍適', '貝氏', '補體素', '易而善'];
+                showToast('✅ 已載入卡洛塔妮範例！');
+            };
+
+            const bClearData = () => {
+                bBriefText.value = ''; bProducts.value = []; bCompA.value = []; bCompB.value = [];
+                bHasResult.value = false; bRawMarkdown.value = '';
+                bSummary.value = { opportunities: [], threats: [] };
+                ['moan_brief_v71','moan_products_v71','moan_compa_v71','moan_compb_v71'].forEach(k => localStorage.removeItem(k));
+            };
+
+            // [Design Intent] marked.use({ gfm: true }) 已在全域設定，此處直接呼叫 marked.parse 即可正確渲染表格
+            const bRenderedMarkdown = computed(() => {
+                if (!bRawMarkdown.value) return '';
+                return marked.parse(bRawMarkdown.value);
+            });
+
+            let bTimer = null;
+            const bStartProgress = (isQuick) => {
+                bProgress.value = 0;
+                const steps = isQuick
+                    ? [ { label: '解讀 Brief 核心資訊...', t: 20 }, { label: '聯網搜尋品牌背景...', t: 45 }, { label: '分析競品定位...', t: 68 }, { label: '整合機會威脅與策略...', t: 88 }, { label: '報告輸出中...', t: 96 } ]
+                    : [ { label: '解讀 Brief 核心資訊...', t: 10 }, { label: '聯網搜尋品牌背景...', t: 22 }, { label: '調查競品市場定位...', t: 38 }, { label: '分析訊息缺口...', t: 52 }, { label: '建立漏斗策略建議...', t: 65 }, { label: '撰寫 KOL 策略...', t: 78 }, { label: '整合 Quick Wins 清單...', t: 90 }, { label: '報告輸出中...', t: 96 } ];
+                let idx = 0;
+                bStepLabel.value = steps[0].label;
+                bTimer = setInterval(() => {
+                    if (idx < steps.length) { bProgress.value = steps[idx].t; bStepLabel.value = steps[idx].label; idx++; }
+                }, 2500);
+            };
+            const bStopProgress = () => { clearInterval(bTimer); bProgress.value = 100; bStepLabel.value = '報告生成完畢！'; };
+
+            const bExtractSummary = (md) => {
+                const opps = [], threats = [];
+                const lines = md.split('\n');
+                let mode = null;
+                for (const line of lines) {
+                    const l = line.trim();
+                    if (/機會|Opportunit/i.test(l) && /##/.test(l)) { mode = 'opp'; continue; }
+                    if (/威脅|Threat/i.test(l) && /##/.test(l)) { mode = 'threat'; continue; }
+                    if (/^##/.test(l) && !/機會|Opportunit|威脅|Threat/i.test(l)) { mode = null; continue; }
+                    if (mode === 'opp' && /^[-*▍•]/.test(l) && l.length > 5) {
+                        const t = l.replace(/^[-*▍•]\s*/, '').replace(/\*\*/g, '').trim();
+                        if (t && opps.length < 3) opps.push(t);
+                    }
+                    if (mode === 'threat' && /^[-*▍•]/.test(l) && l.length > 5) {
+                        const t = l.replace(/^[-*▍•]\s*/, '').replace(/\*\*/g, '').trim();
+                        if (t && threats.length < 3) threats.push(t);
+                    }
+                }
+                bSummary.value = { opportunities: opps, threats: threats };
+            };
+
+            const bAnalyze = async () => {
+                if (!apiKey.value) return showToast('❌ 請先輸入 Gemini API Key！');
+                if (!bBriefText.value) return showToast('❌ 請先填入 Brief 內容！');
+                bIsAnalyzing.value = true; bHasResult.value = false; bRawMarkdown.value = '';
+                bSummary.value = { opportunities: [], threats: [] };
+                bStartProgress(bMode.value === 'quick');
+
+                const productSec = bProducts.value.length > 0 ? `【本次分析產品線】：${bProducts.value.join('、')}\n` : '';
+                const compSec = (bCompA.value.length > 0 || bCompB.value.length > 0)
+                    ? `【競品】：\n- 戰場 A（主流）：${bCompA.value.join('、') || '請自行判斷'}\n- 戰場 B（細分）：${bCompB.value.join('、') || '請自行判斷'}\n` : '';
+
+                const quickPrompt = `你是一位資深 Media Agency 策略總監，運用 Google 聯網搜尋查證，產出精簡但可提案的 4 章節報告。
+${productSec}${compSec}
+【防幻覺原則】：查無資料請寫「⚠️ 查無明確資訊」，禁止捏造連結。
+【表格格式規範】：所有表格必須使用標準 Markdown 表格語法，表頭行後面必須有分隔行（如 |---|---|），確保表格可正確渲染。
+
+請用 Markdown 輸出以下 4 章節：
+
+## 1. Executive Summary 執行摘要
+- 品牌現況 3 句話摘要
+- 【三大機會】（- 項目符號，每點 1 句）
+- 【三大威脅】（- 項目符號，每點 1 句）
+
+## 2. 競品分析 Competitor Analysis
+- 各競品定位、主訴求、弱點（表格呈現）
+- 訊息對比矩陣（Markdown 表格）
+
+## 3. 機會與威脅 Opportunities & Threats
+- 3 個具體機會（說明如何把握）
+- 3 個具體威脅（說明應對思路）
+
+## 4. 行銷策略建議 Strategic Recommendations
+- Core Positioning Statement
+- Big Idea + 2 個溝通主軸
+- 漏斗媒體配置建議（Awareness / Consideration / Conversion）
+
+---
+Brief：${bBriefText.value}`;
+
+                const fullPrompt = `你是一位資深 Media Agency 策略總監，運用 Google 聯網搜尋查證，產出完整 8 章節提案報告。
+${productSec}${compSec}
+【防幻覺原則】：查無資料請寫「⚠️ 查無明確資訊」，禁止捏造連結。
+【表格格式規範】：所有表格必須使用標準 Markdown 表格語法，表頭行後面必須有分隔行（如 |---|---|），確保表格可正確渲染。
+
+請用 Markdown 輸出以下 8 章節：
+
+## 1. Executive Summary 執行摘要
+- 品牌現況 + 挑戰 + 最關鍵策略建議（3 句話）
+- 【三大機會】（- 項目符號）
+- 【三大威脅】（- 項目符號）
+
+## 2. 市場概況 Market Overview
+- 市場規模與 CAGR 成長率
+- 結構性推力（人口、趨勢、法規）
+- 電商通路結構觀察
+
+## 3. 品牌資產盤點 Brand Assets & SWOT
+- 核心品牌資產
+- SWOT 四象限（Markdown 表格）
+
+## 4. 競品分析 Competitor Analysis（雙戰場）
+### 戰場 A — 主流市場競品
+（每個競品：定位、主訴求、媒體投資、弱點）
+### 戰場 B — 細分市場競品
+（每個競品：定位、主訴求、電商表現、弱點）
+### 訊息對比矩陣
+（Markdown 表格：Tagline / TA / USP / 調性）
+
+## 5. 訊息缺口分析 Content Gap Analysis
+- 競品完全沒有覆蓋的訊息空白（表格）
+- 內容形式缺口
+
+## 6. 機會與威脅 Opportunities & Threats
+- 3+ 個具體機會
+- 3+ 個具體威脅
+
+## 7. 行銷策略建議 Strategic Recommendations
+### Core Positioning
+### Big Idea 與溝通主軸
+### 漏斗策略 Media Mix
+### KOL 策略
+
+## 8. 推薦行動 Recommended Actions
+### Quick Wins（表格：行動 / 預期成效 / 負責方）
+### Strategic Moves（表格：投資項 / 理由 / 期間）
+
+---
+Brief：${bBriefText.value}`;
+
+                try {
+                    const response = await fetch(
+                        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey.value}`,
+                        {
+                            method: 'POST', headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                contents: [{ parts: [{ text: bMode.value === 'quick' ? quickPrompt : fullPrompt }] }],
+                                tools: [{ googleSearch: {} }],
+                                generationConfig: { temperature: 0.15 }
+                            })
+                        }
+                    );
+                    const data = await response.json();
+                    if (data.error) throw new Error(data.error.message);
+                    const txt = data.candidates[0].content.parts[0].text;
+                    bRawMarkdown.value = txt;
+                    bStopProgress();
+                    bIsAnalyzing.value = false;
+                    bHasResult.value = true;
+                    bExtractSummary(txt);
+                    await nextTick();
+                    if (bResultPanel.value) bResultPanel.value.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    showToast(`🎉 ${bMode.value === 'quick' ? 'Quick 4 章節' : 'Full 8 章節'} 報告生成完畢！`);
+                } catch (err) {
+                    console.error(err);
+                    bStopProgress();
+                    bIsAnalyzing.value = false;
+                    showToast(`❌ API 呼叫失敗：${err.message}`);
+                }
+            };
+
+            const bCopyReport = () => {
+                const txt = `你現在是我的資深廣告策略總監。以下是 ${bMode.value === 'quick' ? 'Quick 4 章節' : 'Full 8 章節'} 市場情報報告，請先閱讀，稍後我會請你協助深化投放策略。\n\n=== 報告開始 ===\n${bRawMarkdown.value}\n=== 報告結束 ===\n\n閱讀完畢請回答「收到！請告訴我您想針對哪個章節深化，或告訴我本次提案的目標與預算。」`;
+                navigator.clipboard.writeText(txt).then(() => showToast('✅ 已複製報告 + Prompt！'));
+            };
+
+            const bDownloadPDF = () => {
+                showToast('⏳ 正在生成 PDF...');
+                const el = document.getElementById('pdf-export-brief');
+                el.style.display = 'block';
+                const opt = {
+                    margin: 15,
+                    filename: `Brief拆解報告_${bMode.value === 'quick' ? 'Quick' : 'Full'}_${new Date().toISOString().slice(0,10)}.pdf`,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                };
+                html2pdf().set(opt).from(el).save().then(() => {
+                    el.style.display = 'none';
+                    showToast('✅ PDF 下載成功！白底藍表頭版本。');
+                });
+            };
+
+            const bDownloadHTML = () => {
+                if (!bRawMarkdown.value) return showToast('❌ 尚無報告內容');
+                const dateStr = new Date().toLocaleDateString('zh-TW');
+                const htmlContent = `<!DOCTYPE html>
+<html lang="zh-TW"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>市場情報調研報告 — ${dateStr}</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #f8fafc; color: #1e293b; font-family: 'Noto Sans TC','Microsoft JhengHei',Arial,sans-serif; font-size: 15px; line-height: 1.8; }
+.container { max-width: 900px; margin: 0 auto; background: #ffffff; padding: 48px 56px; min-height: 100vh; box-shadow: 0 0 40px rgba(0,0,0,0.08); }
+h1 { font-size: 26px; font-weight: 900; color: #0f172a; border-bottom: 3px solid #1d4ed8; padding-bottom: 12px; margin-bottom: 24px; }
+h2 { font-size: 19px; font-weight: 800; color: #1d4ed8; border-bottom: 2px solid #bfdbfe; padding-bottom: 8px; margin-top: 36px; margin-bottom: 14px; }
+h3 { font-size: 16px; font-weight: 700; color: #1e40af; margin-top: 22px; margin-bottom: 10px; }
+h4 { font-size: 14px; font-weight: 700; color: #7c3aed; margin-top: 14px; margin-bottom: 6px; }
+p { color: #334155; margin-bottom: 12px; line-height: 1.85; }
+ul, ol { padding-left: 22px; margin-bottom: 14px; color: #334155; }
+li { margin-bottom: 5px; }
+strong { color: #0f172a; font-weight: 700; }
+a { color: #2563eb; text-decoration: underline; word-break: break-all; }
+blockquote { border-left: 4px solid #3b82f6; padding-left: 16px; margin: 14px 0; color: #64748b; font-style: italic; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 14px; }
+th { background: #1d4ed8; color: #ffffff; padding: 10px 14px; text-align: left; border: 1px solid #93c5fd; font-weight: 700; }
+td { padding: 9px 14px; border: 1px solid #cbd5e1; color: #1e293b; vertical-align: top; }
+tr:nth-child(even) td { background: #eff6ff; }
+.footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #94a3b8; text-align: center; line-height: 1.7; }
+@media print { body { background: white; } .container { box-shadow: none; padding: 20px; } }
+</style></head><body>
+<div class="container">
+  <h1>市場情報調研報告</h1>
+  <p style="color:#64748b;font-size:13px;margin-bottom:28px;">分析模式：${bMode.value === 'quick' ? 'Quick 4 章節' : 'Full 8 章節'} ｜ 生成日期：${dateStr}</p>
+  ${marked.parse(bRawMarkdown.value)}
+  <div class="footer">本報告由 AI 輔助系統結合 Google 即時聯網搜尋自動生成，資料來源涵蓋公開網路資訊、新聞媒體及社群平台。<br>所有數據與分析僅供行銷策略參考，市場估算數字建議以官方來源或第三方調研數據進行校正。<br>報告生成日期：${dateStr} ｜本文件內容不構成任何商業保證。</div>
+</div></body></html>`;
+                const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Brief報告_${bMode.value === 'quick' ? 'Quick' : 'Full'}_${new Date().toISOString().slice(0,10)}.html`;
+                a.click(); URL.revokeObjectURL(url);
+                showToast('✅ HTML 下載成功！用瀏覽器開啟可全選複製。');
+            };
+
+            const bDownloadMD = () => {
+                if (!bRawMarkdown.value) return showToast('❌ 尚無報告內容');
+                const dateStr = new Date().toLocaleDateString('zh-TW');
+                const content = `# 市場情報調研報告\n\n**分析模式**：${bMode.value === 'quick' ? 'Quick 4 章節' : 'Full 8 章節'}  \n**生成日期**：${dateStr}\n\n---\n\n${bRawMarkdown.value}\n\n---\n\n> 本報告由 AI 輔助系統結合 Google 即時聯網搜尋自動生成，資料來源涵蓋公開網路資訊、新聞媒體及社群平台。  \n> 所有數據與分析僅供行銷策略參考，市場估算數字建議以官方來源或第三方調研數據進行校正。  \n> 報告生成日期：${dateStr} ｜本文件內容不構成任何商業保證。`;
+                const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Brief報告_${bMode.value === 'quick' ? 'Quick' : 'Full'}_${new Date().toISOString().slice(0,10)}.md`;
+                a.click(); URL.revokeObjectURL(url);
+                showToast('✅ .md 下載成功！可在 Notion / HackMD 開啟。');
+            };
+
+            // ============================================================
+            // RETURN
+            // ============================================================
+            return {
+                apiKey, toast, activeTab, saveKey,
+                targetName, competitorName, fileName, pdfExtracted, loading, result, history,
+                startAnalysis, handleFileUpload,
+                updateField, updatePlatform, updateSummary, updateContact, updateAudience, updateStrategy,
+                exportToPDF, saveToHistory, restoreHistory, deleteHistoryItem, clearHistory,
+                exportJSON, importJSON, getPlatformColor, getPlatformIcon,
+                bResultPanel, bBriefText, bMode, bIsAnalyzing, bHasResult, bRawMarkdown, bRenderedMarkdown,
+                bProgress, bStepLabel, bSummary, bChapterPreview,
+                bProducts, bProductInput, bCompA, bCompAInput, bCompB, bCompBInput,
+                bLoadDemo, bClearData, bAnalyze, bCopyReport, bDownloadPDF, bDownloadHTML, bDownloadMD,
+                bAddProduct, bRemoveProduct, bAddCompA, bRemoveCompA, bAddCompB, bRemoveCompB
+            };
+        }
+    }).mount('#app');
+</script>
 </body>
 </html>
